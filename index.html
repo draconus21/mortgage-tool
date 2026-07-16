@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mortgage Breakdown</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --base:#e9edf0;
+    --card:#ffffff;
+    --ink:#101720;
+    --muted:#5c6b7a;
+    --faint:#8a97a3;
+    --hair:#d7dee4;
+    --principal:#0f8a5f;
+    --principal-soft:rgba(15,138,95,.14);
+    --interest:#c0413b;
+    --interest-soft:rgba(192,65,59,.13);
+    --navy:#173753;
+    --shadow:0 1px 2px rgba(16,23,32,.04),0 8px 24px rgba(16,23,32,.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter',system-ui,sans-serif;
+    background:var(--base);
+    color:var(--ink);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    padding:28px 20px 56px;
+  }
+  .wrap{max-width:940px;margin:0 auto;}
+
+  /* ---------- header ---------- */
+  header{margin-bottom:26px;}
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--interest);margin:0 0 8px;
+  }
+  h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;font-size:clamp(30px,5vw,46px);
+    line-height:1.02;letter-spacing:-.02em;margin:0;
+  }
+  .sub{color:var(--muted);font-size:15px;margin:8px 0 0;max-width:52ch;}
+
+  /* ---------- layout ---------- */
+  .grid{display:grid;grid-template-columns:290px 1fr;gap:18px;margin-top:24px;}
+  @media(max-width:760px){.grid{grid-template-columns:1fr;}}
+
+  .card{
+    background:var(--card);border:1px solid var(--hair);
+    border-radius:16px;box-shadow:var(--shadow);
+  }
+  .panel{padding:20px 18px;}
+
+  .panel h2{
+    font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;
+    letter-spacing:.02em;text-transform:uppercase;color:var(--faint);
+    margin:0 0 16px;
+  }
+
+  /* ---------- inputs ---------- */
+  .field{margin-bottom:16px;}
+  .field:last-child{margin-bottom:0;}
+  label{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-bottom:6px;}
+  .in-wrap{position:relative;display:flex;align-items:center;}
+  .affix{
+    position:absolute;font-family:'JetBrains Mono',monospace;
+    font-size:14px;color:var(--faint);pointer-events:none;
+  }
+  .affix.pre{left:12px;}
+  .affix.post{right:12px;}
+  input[type=number],input[type=date],select{
+    width:100%;font-family:'JetBrains Mono',monospace;font-size:15px;
+    color:var(--ink);background:#fbfcfd;border:1px solid var(--hair);
+    border-radius:10px;padding:10px 12px;outline:none;transition:border-color .15s,box-shadow .15s;
+  }
+  input.has-pre{padding-left:26px;}
+  input.has-post{padding-right:34px;}
+  input:focus,select:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(23,55,83,.12);}
+  select{font-family:'Inter',sans-serif;cursor:pointer;appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%235c6b7a' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .io-row{display:flex;gap:8px;}
+  .io-row input{flex:1;min-width:0;}
+  .io-row select{width:auto;flex:0 0 118px;}
+
+  /* ---------- summary stat strip ---------- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--hair);
+    border:1px solid var(--hair);border-radius:16px;overflow:hidden;}
+  @media(max-width:620px){.stats{grid-template-columns:1fr 1fr;}}
+  .stat{background:var(--card);padding:16px 16px;}
+  .stat .k{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);margin-bottom:7px;font-weight:600;}
+  .stat .v{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:clamp(19px,2.4vw,24px);letter-spacing:-.01em;}
+  .stat .n{font-size:11.5px;color:var(--muted);margin-top:3px;font-family:'JetBrains Mono',monospace;}
+  .v.principal{color:var(--principal);}
+  .v.interest{color:var(--interest);}
+
+  /* ---------- chart ---------- */
+  .chart-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:6px;}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;}
+  .leg{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);}
+  .dot{width:11px;height:11px;border-radius:3px;}
+  .dot.p{background:var(--principal);}
+  .dot.i{background:var(--interest);}
+  .toggle{display:inline-flex;background:#eef1f4;border-radius:9px;padding:3px;gap:2px;}
+  .toggle button{border:0;background:transparent;font-family:'Inter',sans-serif;font-size:12.5px;font-weight:500;
+    color:var(--muted);padding:5px 11px;border-radius:7px;cursor:pointer;transition:all .15s;}
+  .toggle button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08);}
+  .zoombar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;}
+  .zoom-lbl{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--muted);}
+  .zoom-btns{display:flex;gap:5px;}
+  .zoom-btns button{
+    border:1px solid var(--hair);background:var(--card);color:var(--muted);
+    font-family:'Inter',sans-serif;font-size:13px;font-weight:600;line-height:1;
+    width:30px;height:30px;border-radius:8px;cursor:pointer;transition:all .13s;
+    display:inline-flex;align-items:center;justify-content:center;
+  }
+  .zoom-btns button.reset{width:auto;padding:0 12px;font-size:12px;font-weight:500;}
+  .zoom-btns button:hover{border-color:var(--navy);color:var(--ink);}
+  .zoom-btns button:active{background:#eef1f4;}
+  .chart-box{position:relative;}
+  svg.chart{width:100%;height:auto;display:block;touch-action:none;}
+  .tip{
+    position:absolute;pointer-events:none;z-index:5;
+    background:var(--card);border:1px solid var(--hair);border-radius:11px;
+    box-shadow:0 6px 22px rgba(16,23,32,.14);padding:11px 13px;min-width:172px;
+  }
+  .tip-date{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13.5px;color:var(--ink);}
+  .tip-sub{font-size:10.5px;color:var(--faint);margin:1px 0 9px;font-family:'JetBrains Mono',monospace;letter-spacing:.02em;}
+  .tip-row{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:12px;color:var(--muted);margin-bottom:5px;}
+  .tip-row b{font-family:'JetBrains Mono',monospace;font-weight:500;color:var(--ink);}
+  .tip-row.muted b{color:var(--muted);}
+  .tip-row span{display:flex;align-items:center;gap:6px;}
+  .tip-row i{width:9px;height:9px;border-radius:2.5px;display:inline-block;}
+  .tip-row i.i{background:var(--interest);}
+  .tip-row i.p{background:var(--principal);}
+  .tip-div{height:1px;background:var(--hair);margin:8px 0 7px;}
+  .axis-lbl{font-family:'JetBrains Mono',monospace;font-size:10.5px;fill:var(--faint);}
+  .cross-lbl{font-family:'Space Grotesk',sans-serif;font-size:11px;font-weight:600;fill:var(--navy);}
+
+  /* ---------- inspector ---------- */
+  .inspect{margin-top:14px;padding-top:16px;border-top:1px dashed var(--hair);}
+  .inspect-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;flex-wrap:wrap;gap:8px;}
+  .inspect-when{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15px;}
+  .inspect-when span{color:var(--faint);font-weight:400;font-size:13px;}
+  .bar{height:34px;border-radius:8px;overflow:hidden;display:flex;background:var(--hair);}
+  .bar .seg{height:100%;display:flex;align-items:center;padding:0 10px;color:#fff;
+    font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500;white-space:nowrap;transition:width .18s ease;}
+  .bar .seg.i{background:var(--interest);}
+  .bar .seg.p{background:var(--principal);justify-content:flex-end;}
+  input[type=range]{width:100%;margin-top:16px;accent-color:var(--navy);cursor:pointer;}
+  .split-note{font-size:12.5px;color:var(--muted);margin-top:10px;}
+  .split-note b{color:var(--ink);font-weight:600;}
+
+  /* ---------- table ---------- */
+  details.tbl{margin-top:18px;}
+  details.tbl summary{
+    list-style:none;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;
+    letter-spacing:.02em;text-transform:uppercase;color:var(--faint);display:flex;align-items:center;gap:8px;
+    padding:16px 18px;
+  }
+  details.tbl summary::-webkit-details-marker{display:none;}
+  .chev{transition:transform .2s;}
+  details[open] .chev{transform:rotate(90deg);}
+  .table-scroll{overflow-x:auto;padding:0 18px 18px;}
+  table{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:12.5px;}
+  th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--hair);white-space:nowrap;}
+  th{font-family:'Inter',sans-serif;font-weight:600;font-size:11px;letter-spacing:.03em;text-transform:uppercase;
+    color:var(--faint);position:sticky;top:0;background:var(--card);}
+  th:first-child,td:first-child{text-align:left;}
+  td.p{color:var(--principal);}
+  td.i{color:var(--interest);}
+  tr.yr td{background:#f7f9fa;font-weight:500;}
+
+  footer{margin-top:26px;font-size:11.5px;color:var(--faint);text-align:center;}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Amortization &middot; per-payment split</p>
+    <h1>Where your mortgage<br>payment really goes</h1>
+    <p class="sub">Most of your early payments are interest, not equity. Adjust the numbers below to see the split for every payment — and the moment principal finally takes over.</p>
+  </header>
+
+  <div class="grid">
+    <!-- INPUTS -->
+    <div class="card panel">
+      <h2>Loan details</h2>
+      <div class="field">
+        <label for="amount">Loan amount</label>
+        <div class="in-wrap">
+          <span class="affix pre" id="cursym">$</span>
+          <input class="has-pre" type="number" id="amount" value="300000" min="0" step="1000">
+        </div>
+      </div>
+      <div class="field">
+        <label for="rate">Interest rate (annual)</label>
+        <div class="in-wrap">
+          <input class="has-post" type="number" id="rate" value="5.00" min="0" step="0.05">
+          <span class="affix post">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="compound">Compounding</label>
+        <select id="compound">
+          <option value="semiannual" selected>Semi-annual (Canada)</option>
+          <option value="monthly">Per period (US-style)</option>
+        </select>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="term">Term (years)</label>
+          <input type="number" id="term" value="30" min="1" max="40" step="1">
+        </div>
+        <div class="field">
+          <label for="currency">Currency</label>
+          <select id="currency">
+            <option value="$|en-CA" selected>CAD $</option>
+            <option value="$|en-US">USD $</option>
+            <option value="£|en-GB">GBP £</option>
+            <option value="€|de-DE">EUR €</option>
+            <option value="$|en-AU">AUD $</option>
+            <option value="₹|en-IN">INR ₹</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="freq">Payment frequency</label>
+        <select id="freq">
+          <option value="monthly">Monthly</option>
+          <option value="semimonthly" selected>Twice a month (1st &amp; 15th)</option>
+          <option value="biweekly">Bi-weekly</option>
+          <option value="biweekly_acc">Accelerated bi-weekly</option>
+          <option value="weekly">Weekly</option>
+          <option value="weekly_acc">Accelerated weekly</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="start">Start date</label>
+        <input type="date" id="start">
+      </div>
+      <div class="field">
+        <label for="firstpay">First payment date <span style="color:var(--faint)">(optional)</span></label>
+        <input type="date" id="firstpay">
+      </div>
+      <div class="field">
+        <label for="io">Interest-only period <span style="color:var(--faint)">(optional)</span></label>
+        <div class="io-row">
+          <input type="number" id="io" value="0" min="0" step="1">
+          <select id="io-unit">
+            <option value="periods" selected>payments</option>
+            <option value="years">years</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="extra">Extra per payment <span style="color:var(--faint)">(optional)</span></label>
+        <div class="in-wrap">
+          <span class="affix pre">+</span>
+          <input class="has-pre" type="number" id="extra" value="0" min="0" step="50">
+        </div>
+      </div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="stats">
+      <div class="stat">
+        <div class="k">Payment</div>
+        <div class="v" id="s-monthly">—</div>
+        <div class="n" id="s-monthly-n">per month</div>
+      </div>
+      <div class="stat">
+        <div class="k">Total interest</div>
+        <div class="v interest" id="s-interest">—</div>
+        <div class="n" id="s-interest-n">over the loan</div>
+      </div>
+      <div class="stat">
+        <div class="k">Total paid</div>
+        <div class="v" id="s-total">—</div>
+        <div class="n" id="s-total-n">principal + interest</div>
+      </div>
+      <div class="stat">
+        <div class="k">Payoff time</div>
+        <div class="v principal" id="s-payoff">—</div>
+        <div class="n" id="s-payoff-n">&nbsp;</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHART -->
+  <div class="card panel" style="margin-top:18px;">
+    <div class="chart-head">
+      <div class="legend">
+        <span class="leg"><span class="dot i"></span> Interest</span>
+        <span class="leg"><span class="dot p"></span> Principal</span>
+      </div>
+      <div class="toggle" id="mode">
+        <button data-mode="payment" class="on">Per payment</button>
+        <button data-mode="cumulative">Cumulative</button>
+      </div>
+    </div>
+    <div class="chart-box">
+      <svg class="chart" id="chart" viewBox="0 0 820 360" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mortgage interest and principal split over time"></svg>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+    <div class="zoombar" id="zoombar">
+      <span class="zoom-lbl" id="zoom-range">Full term</span>
+      <div class="zoom-btns">
+        <button data-z="out" aria-label="Zoom out">&minus;</button>
+        <button data-z="in" aria-label="Zoom in">+</button>
+        <button data-z="left" aria-label="Pan earlier">&#9664;</button>
+        <button data-z="right" aria-label="Pan later">&#9654;</button>
+        <button data-z="reset" class="reset">Reset</button>
+      </div>
+    </div>
+
+    <!-- INSPECTOR -->
+    <div class="inspect">
+      <div class="inspect-top">
+        <div class="inspect-when" id="ins-when">Payment 1 <span id="ins-date"></span></div>
+        <div class="inspect-when" id="ins-total" style="color:var(--muted)"></div>
+      </div>
+      <div class="bar" id="ins-bar">
+        <div class="seg i" id="seg-i"></div>
+        <div class="seg p" id="seg-p"></div>
+      </div>
+      <input type="range" id="scrub" min="1" max="300" value="1" step="1" aria-label="Select a payment number">
+      <p class="split-note" id="ins-note"></p>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <details class="tbl card">
+    <summary><svg class="chev" width="10" height="10" viewBox="0 0 10 10"><path d="M3 1l4 4-4 4" stroke="#8a97a3" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg> Year-by-year schedule</summary>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Year</th><th>Interest paid</th><th>Principal paid</th><th>Balance left</th><th>Equity %</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </details>
+
+  <footer>Estimates only — assumes a fixed rate and equal payments. Compounding defaults to semi-annual (the Canadian standard); switch it to per-period for US-style loans. Your lender's figures may still differ by a few cents from payment rounding, or more with fees, taxes, or insurance.</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let CUR = "$", LOCALE = "en-CA", MODE = "payment";
+let schedule = [], crossoverMonth = 0;
+let PPY = 24, FREQKEY = "semimonthly", perPeriodBase = 0, refInterest = 0, refYears = 0;
+let COMPOUND = "semiannual";
+let ioBoundary = 0;
+let viewF0 = 0, viewF1 = 1, viewA = 0, viewB = 0; // visible window as fractions + resolved indices
+let startDate = new Date();
+let firstPayDate = null;
+
+const FREQ = {
+  monthly:      {label:'Monthly',               ppy:12, accel:false, note:'per month'},
+  semimonthly:  {label:'Twice a month',          ppy:24, accel:false, note:'on the 1st & 15th'},
+  biweekly:     {label:'Bi-weekly',             ppy:26, accel:false, note:'every 2 weeks'},
+  biweekly_acc: {label:'Accelerated bi-weekly', ppy:26, accel:true, div:2, note:'every 2 weeks · accelerated'},
+  weekly:       {label:'Weekly',                ppy:52, accel:false, note:'per week'},
+  weekly_acc:   {label:'Accelerated weekly',    ppy:52, accel:true, div:4, note:'per week · accelerated'},
+};
+
+function fmt(n){ return CUR + Math.round(n).toLocaleString(LOCALE); }
+function fmtc(n){ return CUR + n.toLocaleString(LOCALE,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+function paymentDate(pn){ // Date object for payment #pn
+  if(firstPayDate){
+    if(pn <= 1) return new Date(firstPayDate.getTime());
+    if(PPY === 24){ // payment 1 is the given first payment; the rest fall on the 1st/15th after it
+      const minNext = new Date(firstPayDate.getTime()); minNext.setDate(minNext.getDate()+10); // skip a too-close date (real semi-monthly gaps are ~14 days)
+      let year=firstPayDate.getFullYear(), month=firstPayDate.getMonth(), count=0;
+      for(let g=0; g<5000; g++){
+        for(const day of [1,15]){
+          const c=new Date(year, month, day);
+          if(c >= minNext){ if(++count === pn-1) return c; }
+        }
+        if(++month > 11){ month=0; year++; }
+      }
+    }
+    const d=new Date(firstPayDate.getTime());
+    if(PPY === 12){ d.setMonth(d.getMonth()+(pn-1)); }
+    else { d.setDate(d.getDate() + (pn-1)*(PPY===26?14:7)); }
+    return d;
+  }
+  // no explicit first payment -> derive from the start date
+  if(PPY === 24){ // twice a month: the pn-th 1st/15th strictly after the start date
+    let year = startDate.getFullYear(), month = startDate.getMonth(), count = 0;
+    for(let guard=0; guard<5000; guard++){
+      for(const day of [1,15]){
+        const cand = new Date(year, month, day);
+        if(cand > startDate){ if(++count === pn) return cand; }
+      }
+      if(++month > 11){ month = 0; year++; }
+    }
+  }
+  const d = new Date(startDate.getTime());
+  if(PPY === 12){ d.setMonth(d.getMonth()+pn); }
+  else { d.setDate(d.getDate() + pn * (PPY===26?14:7)); }
+  return d;
+}
+function monthLabel(pn){
+  return paymentDate(pn).toLocaleDateString(LOCALE,{month:'short',year:'numeric'});
+}
+
+function amortPayment(P, periodRate, nPeriods){
+  return periodRate === 0 ? P/nPeriods
+    : P*periodRate*Math.pow(1+periodRate,nPeriods)/(Math.pow(1+periodRate,nPeriods)-1);
+}
+
+// Per-period rate from the annual nominal rate, honoring the compounding convention.
+// Canada compounds semi-annually by law; US-style compounds each payment period.
+function periodicRate(annual, ppy){
+  if(COMPOUND === 'semiannual') return Math.pow(1 + annual/200, 2/ppy) - 1;
+  return annual/100/ppy;
+}
+
+function buildSchedule(P, r, ioPeriods, amortPay, extra, ppy){
+  let bal=P, cumI=0, cumP=0, sched=[], cross=0;
+  const cap = Math.round(ppy*60)+50; // 60-year safety cap
+  for(let m=1; m<=cap && bal>0.005; m++){
+    const interest = bal*r;
+    let principal;
+    if(m <= ioPeriods){ principal = extra; }              // interest-only phase (extra still reduces principal)
+    else { principal = amortPay - interest + extra; }     // amortizing phase
+    if(principal < 0) principal = 0;
+    if(principal > bal) principal = bal;
+    bal -= principal; cumI += interest; cumP += principal;
+    if(cross===0 && principal > interest) cross = m;
+    sched.push({m, interest, principal, pay:interest+principal, bal, cumI, cumP, io:m<=ioPeriods});
+  }
+  return {sched, cross};
+}
+
+function compute(){
+  const P = Math.max(0,+$('amount').value||0);
+  const annual = Math.max(0,+$('rate').value||0);
+  const years = Math.max(1,Math.min(40,+$('term').value||1));
+  const extra = Math.max(0,+$('extra').value||0);
+  const f = FREQ[FREQKEY] || FREQ.monthly;
+  PPY = f.ppy;
+
+  const rMonthly = periodicRate(annual, 12);
+  const rPer = periodicRate(annual, PPY);
+  const totalP = Math.round(years*PPY);
+
+  // interest-only intro period — entered either in payments (payment-freq units) or years
+  const ioRaw = Math.max(0,+$('io').value||0);
+  const ioUnit = $('io-unit').value; // 'periods' | 'years'
+  let ioPeriods = ioUnit==='years' ? Math.round(ioRaw*PPY) : Math.round(ioRaw);
+  if(ioPeriods > totalP-1) ioPeriods = totalP-1;   // leave at least one amortizing period
+  if(ioPeriods < 0) ioPeriods = 0;
+  ioBoundary = ioPeriods;
+  const ioYears = ioPeriods/PPY;                   // derived, for the accelerated remaining-term calc
+  const amortPeriods = Math.max(1, totalP - ioPeriods);
+
+  // Amortizing payment for the post-IO phase (charged on the full balance over the remaining term)
+  let amortPay;
+  if(f.accel){
+    const amortMonths = Math.max(1, Math.round(years*12) - Math.round(ioYears*12));
+    amortPay = amortPayment(P, rMonthly, amortMonths) / f.div;
+  } else {
+    amortPay = amortPayment(P, rPer, amortPeriods);
+  }
+  perPeriodBase = amortPay;
+  const ioPayment = P * rPer;   // interest-only payment (balance never changes in this phase)
+
+  const run = buildSchedule(P, rPer, ioPeriods, amortPay, extra, PPY);
+  schedule = run.sched; crossoverMonth = run.cross;
+
+  // Reference: plain monthly, no IO, no extra — for the savings comparison
+  const monthlyPay = amortPayment(P, rMonthly, Math.round(years*12));
+  const ref = buildSchedule(P, rMonthly, 0, monthlyPay, 0, 12);
+  refInterest = ref.sched.length ? ref.sched[ref.sched.length-1].cumI : 0;
+  refYears = ref.sched.length/12;
+
+  return {P, extra, freq:f, ioPeriods, ioPayment, ioYears};
+}
+
+function renderSummary(meta){
+  const last = schedule[schedule.length-1] || {cumI:0,cumP:0};
+  const totalInterest = last.cumI;
+  const totalPaid = last.cumI + last.cumP;
+
+  // Payment tile
+  if(meta.ioPeriods > 0){
+    $('s-monthly').textContent = fmt(meta.ioPayment + meta.extra);
+    $('s-monthly-n').textContent = `interest-only · then ${fmt(perPeriodBase + meta.extra)}`;
+  } else {
+    $('s-monthly').textContent = fmt(perPeriodBase + meta.extra);
+    $('s-monthly-n').textContent = meta.freq.note;
+  }
+
+  // Interest tile — show savings vs monthly when the plan beats it, else share of total
+  const saved = refInterest - totalInterest;
+  $('s-interest').textContent = fmt(totalInterest);
+  if(saved > 1){
+    $('s-interest-n').textContent = `saves ${fmt(saved)} vs monthly`;
+  } else {
+    const pct = totalPaid>0 ? Math.round(totalInterest/totalPaid*100) : 0;
+    $('s-interest-n').textContent = `${pct}% of all you pay`;
+  }
+
+  // Total paid tile
+  $('s-total').textContent = fmt(totalPaid);
+  $('s-total-n').textContent = 'principal + interest';
+
+  // Payoff tile
+  const periods = schedule.length;
+  let totYears = periods/PPY;
+  let yy = Math.floor(totYears);
+  let mm = Math.round((totYears-yy)*12);
+  if(mm===12){ yy++; mm=0; }
+  $('s-payoff').textContent = `${yy}y ${mm}m`;
+
+  const sooner = refYears - totYears;
+  if(sooner >= 0.04){ // ~2+ weeks earlier than the monthly plan
+    let sy = Math.floor(sooner);
+    let sm = Math.round((sooner-sy)*12);
+    if(sm===12){ sy++; sm=0; }
+    $('s-payoff-n').textContent = `${sy>0?sy+'y ':''}${sm}m sooner`;
+  } else {
+    $('s-payoff-n').textContent = `${periods} payments`;
+  }
+}
+
+// ---------- chart ----------
+const VB_W=820, VB_H=360, padL=64, padR=18, padT=18, padB=34;
+const plotW = VB_W-padL-padR, plotH = VB_H-padT-padB;
+
+function renderChart(){
+  const svg = $('chart');
+  if(!schedule.length){ svg.innerHTML=''; return; }
+  const N = schedule.length;
+
+  // resolve visible window from fractions
+  viewA = Math.max(0, Math.round(viewF0*(N-1)));
+  viewB = Math.min(N-1, Math.round(viewF1*(N-1)));
+  if(viewB - viewA < 1){ viewB = Math.min(N-1, viewA+1); viewA = Math.max(0, viewB-1); }
+  const A=viewA, B=viewB, M=B-A+1;
+  const vis = schedule.slice(A, B+1);
+
+  const x = j => padL + (M<=1?0:(j/(M-1))*plotW);   // j = index within the visible slice
+  const xAt = gi => x(gi-A);                          // global period index -> plot x
+  let maxY;
+  if(MODE==='payment') maxY = Math.max(...vis.map(d=>d.pay))*1.06;
+  else maxY = Math.max(...vis.map(d=>d.cumI+d.cumP))*1.04;
+  if(!(maxY>0)) maxY = 1;
+  const y = v => padT + plotH - (v/maxY)*plotH;
+
+  // build stacked paths over the visible slice
+  let iTop=[], pTop=[];
+  vis.forEach((d,j)=>{
+    if(MODE==='payment'){ iTop.push([x(j),y(d.interest)]); pTop.push([x(j),y(d.pay)]); }
+    else { iTop.push([x(j),y(d.cumI)]); pTop.push([x(j),y(d.cumI+d.cumP)]); }
+  });
+  const base = y(0);
+  const areaI = `M${padL},${base} ` + iTop.map(p=>`L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ') + ` L${x(M-1)},${base} Z`;
+  const areaP = iTop.map((p,idx)=>`${idx===0?'M':'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ') + ' ' + pTop.slice().reverse().map(p=>`L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ') + ' Z';
+  const lineP = pTop.map((p,idx)=>`${idx===0?'M':'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const lineI = iTop.map((p,idx)=>`${idx===0?'M':'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+
+  // y grid ticks
+  let ticks='';
+  const steps=4;
+  for(let s=0;s<=steps;s++){
+    const val = maxY*s/steps, yy=y(val);
+    ticks += `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${VB_W-padR}" y2="${yy.toFixed(1)}" stroke="#eef1f4" stroke-width="1"/>`;
+    ticks += `<text x="${padL-8}" y="${yy+3.5}" text-anchor="end" class="axis-lbl">${CUR}${Math.round(val).toLocaleString(LOCALE)}</text>`;
+  }
+
+  // x labels: year ticks when the window spans years, date ticks when zoomed in tight
+  let xlab='';
+  const visStartYr=A/PPY, visEndYr=B/PPY, spanYr=visEndYr-visStartYr;
+  if(spanYr>=3){
+    const step = spanYr<=8?1:(spanYr<=25?5:10);
+    const first = Math.ceil(visStartYr/step)*step;
+    for(let yr=first; yr<=visEndYr+1e-6; yr+=step){
+      const gi=Math.round(yr*PPY);
+      if(gi>=A && gi<=B) xlab += `<text x="${xAt(gi).toFixed(1)}" y="${VB_H-12}" text-anchor="middle" class="axis-lbl">${yr}y</text>`;
+    }
+  } else {
+    const ticksN = Math.min(5, M);
+    for(let t=0;t<ticksN;t++){
+      const j = ticksN<=1?0:Math.round(t*(M-1)/(ticksN-1));
+      const lab = paymentDate(A+j+1).toLocaleDateString(LOCALE,{month:'short',year:'2-digit'});
+      xlab += `<text x="${x(j).toFixed(1)}" y="${VB_H-12}" text-anchor="middle" class="axis-lbl">${lab}</text>`;
+    }
+  }
+
+  // crossover marker (payment mode only, if in view)
+  let cross='';
+  if(MODE==='payment' && crossoverMonth>0){
+    const ci = crossoverMonth-1;
+    if(ci>=A && ci<=B){
+      const cx=xAt(ci);
+      cross = `<line x1="${cx.toFixed(1)}" y1="${padT}" x2="${cx.toFixed(1)}" y2="${base}" stroke="var(--navy)" stroke-width="1.3" stroke-dasharray="4 3"/>
+        <circle cx="${cx.toFixed(1)}" cy="${y(schedule[ci].interest).toFixed(1)}" r="3.5" fill="var(--navy)"/>
+        <text x="${(cx+7).toFixed(1)}" y="${padT+14}" class="cross-lbl">principal &gt; interest</text>
+        <text x="${(cx+7).toFixed(1)}" y="${padT+28}" class="axis-lbl" style="font-size:10px">${monthLabel(crossoverMonth)} &middot; payment ${crossoverMonth}</text>`;
+    }
+  }
+
+  // interest-only boundary marker (if in view)
+  let ioMark='';
+  if(ioBoundary>0 && ioBoundary<N && ioBoundary>=A && ioBoundary<=B){
+    const ix=xAt(ioBoundary);
+    ioMark = `<line x1="${ix.toFixed(1)}" y1="${padT}" x2="${ix.toFixed(1)}" y2="${base}" stroke="var(--faint)" stroke-width="1.2" stroke-dasharray="2 3"/>
+      <text x="${(ix-6).toFixed(1)}" y="${padT+12}" text-anchor="end" class="axis-lbl" style="font-size:10px">amortization begins</text>`;
+  }
+
+  const scrIdx=(+$('scrub').value)-1;
+  const guideX = (scrIdx>=A && scrIdx<=B) ? xAt(scrIdx) : -100;
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="gp" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--principal)" stop-opacity=".28"/>
+        <stop offset="100%" stop-color="var(--principal)" stop-opacity=".05"/>
+      </linearGradient>
+      <linearGradient id="gi" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--interest)" stop-opacity=".30"/>
+        <stop offset="100%" stop-color="var(--interest)" stop-opacity=".06"/>
+      </linearGradient>
+    </defs>
+    ${ticks}
+    <path d="${areaP}" fill="url(#gp)"/>
+    <path d="${areaI}" fill="url(#gi)"/>
+    <path d="${lineP}" fill="none" stroke="var(--principal)" stroke-width="2"/>
+    <path d="${lineI}" fill="none" stroke="var(--interest)" stroke-width="2"/>
+    ${cross}
+    ${ioMark}
+    ${xlab}
+    <line id="guide" x1="${guideX.toFixed(1)}" y1="${padT}" x2="${guideX.toFixed(1)}" y2="${base}" stroke="var(--ink)" stroke-width="1" stroke-opacity=".35"/>
+    <rect id="hit" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:crosshair"/>
+  `;
+  attachHover();
+  updateZoomLabel();
+}
+
+function updateZoomLabel(){
+  const el=$('zoom-range'); if(!el||!schedule.length) return;
+  const N=schedule.length;
+  if(viewA<=0 && viewB>=N-1){ el.textContent='Full term'; return; }
+  const d0=paymentDate(viewA+1).toLocaleDateString(LOCALE,{month:'short',year:'numeric'});
+  const d1=paymentDate(viewB+1).toLocaleDateString(LOCALE,{month:'short',year:'numeric'});
+  el.textContent=`${d0} – ${d1}  ·  ${viewB-viewA+1} payments`;
+}
+
+function clampScrubToView(){
+  const pn=+$('scrub').value;
+  if(pn-1 < viewA) $('scrub').value = viewA+1;
+  else if(pn-1 > viewB) $('scrub').value = viewB+1;
+}
+
+function zoomAction(kind, centerFrac){
+  const N=schedule.length; if(N<3) return;
+  let span=viewF1-viewF0;
+  const minSpan=Math.max(2/(N-1), 0.015);
+  if(kind==='in'){ const c=centerFrac!=null?centerFrac:(viewF0+viewF1)/2; span=Math.max(minSpan, span*0.6); viewF0=c-span/2; viewF1=c+span/2; }
+  else if(kind==='out'){ const c=(viewF0+viewF1)/2; span=Math.min(1, span/0.6); viewF0=c-span/2; viewF1=c+span/2; }
+  else if(kind==='left'){ const d=span*0.35; viewF0-=d; viewF1-=d; }
+  else if(kind==='right'){ const d=span*0.35; viewF0+=d; viewF1+=d; }
+  else if(kind==='reset'){ viewF0=0; viewF1=1; }
+  // clamp into [0,1] while keeping the span
+  if(viewF0<0){ viewF1-=viewF0; viewF0=0; }
+  if(viewF1>1){ viewF0-=(viewF1-1); viewF1=1; }
+  viewF0=Math.max(0,viewF0); viewF1=Math.min(1,viewF1);
+  if(viewF1-viewF0<minSpan) viewF1=Math.min(1, viewF0+minSpan);
+  renderChart();
+  clampScrubToView();
+  updateGuide();
+  renderInspector();
+}
+
+function attachHover(){
+  const svg=$('chart'), hit=$('hit');
+  function toMonth(evt){
+    const rect=svg.getBoundingClientRect();
+    const px=(evt.touches?evt.touches[0].clientX:evt.clientX)-rect.left;
+    const vx=px/rect.width*VB_W;
+    let frac=(vx-padL)/plotW; frac=Math.max(0,Math.min(1,frac));
+    return viewA + Math.round(frac*(viewB-viewA)) + 1; // payment # within the zoomed window
+  }
+  const move=e=>{ $('scrub').value=toMonth(e); renderInspector(); updateGuide(); if(e.cancelable)e.preventDefault(); };
+  hit.addEventListener('mousemove',move);
+  hit.addEventListener('touchstart',move,{passive:false});
+  hit.addEventListener('touchmove',move,{passive:false});
+}
+function updateGuide(){
+  const g=$('guide'); if(!g||!schedule.length) return;
+  const i=(+$('scrub').value)-1;
+  if(i<viewA || i>viewB){ g.setAttribute('x1','-100'); g.setAttribute('x2','-100'); return; }
+  const M=viewB-viewA+1;
+  const gx=padL+(M<=1?0:((i-viewA)/(M-1))*plotW);
+  g.setAttribute('x1',gx.toFixed(1)); g.setAttribute('x2',gx.toFixed(1));
+}
+
+function showTip(pn){
+  if(!schedule.length) return;
+  const t=$('tip'), N=schedule.length;
+  pn=Math.min(N,Math.max(1,pn));
+  const d=schedule[pn-1];
+  const svg=$('chart'), rect=svg.getBoundingClientRect();
+  if(!rect.width){ return; }
+  const scale=rect.width/VB_W;
+  const M=viewB-viewA+1;
+  const inView=(pn-1)>=viewA && (pn-1)<=viewB;
+  const gx = inView ? padL+(M<=1?0:((pn-1-viewA)/(M-1))*plotW) : padL;
+  const px=gx*scale;
+  const dateStr=paymentDate(pn).toLocaleDateString(LOCALE,{day:'numeric',month:'short',year:'numeric'});
+  t.innerHTML=`
+    <div class="tip-date">${dateStr}</div>
+    <div class="tip-sub">paid since start · payment ${pn}</div>
+    <div class="tip-row"><span><i class="i"></i>Interest paid</span><b>${fmt(d.cumI)}</b></div>
+    <div class="tip-row"><span><i class="p"></i>Principal paid</span><b>${fmt(d.cumP)}</b></div>
+    <div class="tip-div"></div>
+    <div class="tip-row muted"><span>Balance left</span><b>${fmt(d.bal)}</b></div>`;
+  t.hidden=false;
+  const tw=t.offsetWidth;
+  let left=px+16; if(left+tw>rect.width-4) left=px-16-tw; if(left<4) left=4;
+  t.style.left=left+'px'; t.style.top='12px';
+}
+
+function renderInspector(){
+  if(!schedule.length) return;
+  const N=schedule.length;
+  let idx=Math.min(N,Math.max(1,+$('scrub').value))-1;
+  const d=schedule[idx];
+  const total=d.pay;
+  const iPct=total>0?d.interest/total*100:0;
+  const pPct=100-iPct;
+  $('ins-when').innerHTML = `Payment ${d.m} <span>&middot; ${monthLabel(d.m)}</span>`;
+  $('ins-total').textContent = `${fmtc(total)} paid`;
+  const segI=$('seg-i'), segP=$('seg-p');
+  segI.style.width=iPct+'%'; segP.style.width=pPct+'%';
+  segI.textContent = iPct>16?fmtc(d.interest):'';
+  segP.textContent = pPct>16?fmtc(d.principal):'';
+  $('ins-note').innerHTML = `Of this payment, <b>${fmtc(d.interest)} (${Math.round(iPct)}%)</b> goes to interest and <b>${fmtc(d.principal)} (${Math.round(pPct)}%)</b> pays down your balance. Remaining balance: <b>${fmt(d.bal)}</b>.`;
+  showTip(d.m);
+}
+
+function renderTable(){
+  const tb=$('tbody'); tb.innerHTML='';
+  const N=schedule.length, P=+$('amount').value||0;
+  const years=Math.ceil(N/PPY);
+  for(let yr=1; yr<=years; yr++){
+    const slice=schedule.slice((yr-1)*PPY, yr*PPY);
+    if(!slice.length) break;
+    const yi=slice.reduce((a,d)=>a+d.interest,0);
+    const yp=slice.reduce((a,d)=>a+d.principal,0);
+    const endBal=slice[slice.length-1].bal;
+    const equity=P>0?Math.round((1-endBal/P)*100):0;
+    const tr=document.createElement('tr'); tr.className='yr';
+    tr.innerHTML=`<td>Year ${yr}</td><td class="i">${fmt(yi)}</td><td class="p">${fmt(yp)}</td><td>${fmt(endBal)}</td><td>${equity}%</td>`;
+    tb.appendChild(tr);
+  }
+}
+
+function refresh(){
+  const cv=$('currency').value.split('|'); CUR=cv[0]; LOCALE=cv[1];
+  FREQKEY=$('freq').value;
+  COMPOUND=$('compound').value;
+  $('io').step = $('io-unit').value==='years' ? '0.5' : '1';
+  const sv=$('start').value;
+  startDate = sv ? new Date(sv+'T00:00:00') : new Date();
+  if(isNaN(startDate.getTime())) startDate = new Date();
+  const fv=$('firstpay').value;
+  firstPayDate = fv ? new Date(fv+'T00:00:00') : null;
+  if(firstPayDate && isNaN(firstPayDate.getTime())) firstPayDate = null;
+  $('cursym').textContent=CUR;
+  const meta=compute();
+  if(!schedule.length){ return; }
+  const scrub=$('scrub');
+  scrub.max=schedule.length;
+  if(+scrub.value>schedule.length) scrub.value=schedule.length;
+  renderSummary(meta);
+  renderChart();
+  renderInspector();
+  renderTable();
+}
+
+['amount','rate','term','extra','currency','freq','start','firstpay','compound','io','io-unit'].forEach(id=>{
+  $(id).addEventListener('input',refresh);
+  $(id).addEventListener('change',refresh);
+});
+$('scrub').addEventListener('input',()=>{ renderInspector(); updateGuide(); });
+$('mode').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  MODE=b.dataset.mode;
+  [...$('mode').children].forEach(x=>x.classList.toggle('on',x===b));
+  renderChart();
+  renderInspector();
+});
+window.addEventListener('resize',()=>{ updateGuide(); if(schedule.length) showTip(+$('scrub').value); });
+
+$('zoombar').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  zoomAction(b.dataset.z);
+});
+$('chart').addEventListener('wheel',e=>{
+  if(!schedule.length) return;
+  e.preventDefault();
+  const rect=e.currentTarget.getBoundingClientRect();
+  let frac=(((e.clientX-rect.left)/rect.width*VB_W)-padL)/plotW;
+  frac=Math.max(0,Math.min(1,frac));
+  const centerFrac=viewF0+frac*(viewF1-viewF0);
+  zoomAction(e.deltaY<0?'in':'out', centerFrac);
+},{passive:false});
+
+// default the start date to today if unset
+(function(){ const el=$('start'); if(!el.value){ el.value=new Date().toISOString().slice(0,10); } })();
+refresh();
+</script>
+</body>
+</html>
